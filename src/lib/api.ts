@@ -20,6 +20,7 @@ import {
   localFetchRecords,
   localFetchWhatsAppStatus,
   localLoginWithPassword,
+  localRestoreSession,
   localSendReceiptToWhatsApp,
   localSetSessionToken,
   localSetupInitialPasswords,
@@ -30,6 +31,16 @@ let authToken: string | null = null;
 export function setAuthToken(token: string | null): void {
   authToken = token;
   localSetSessionToken(token);
+}
+
+export function restoreSession(): { token: string; user: AuthUser } | null {
+  const restored = localRestoreSession();
+  if (restored) {
+    authToken = restored.token;
+    return restored;
+  }
+  authToken = null;
+  return null;
 }
 
 export function getAuthToken(): string | null {

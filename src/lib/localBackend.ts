@@ -19,6 +19,7 @@ import type {
 } from '../types.ts';
 
 const STORE_KEY = 'postocontrole_static_store_v1';
+const SESSION_KEY = 'postocontrole_session_v1';
 const PHOTO_DB_NAME = 'postocontrole_photos_v1';
 const PHOTO_STORE_NAME = 'photos';
 const ALLOWED_MANOBRISTA_NAMES = new Set(['Diógenes', 'Djean']);
@@ -86,6 +87,62 @@ const DEFAULT_MANOBRISTA_HASH: Pbkdf2Hash = {
 };
 
 let currentSessionUser: AuthUser | null = null;
+
+interface StoredSession {
+  token: string;
+  user: AuthUser;
+}
+
+function saveSession(token: string, user: AuthUser): void {
+  currentSessionUser = user;
+  try {
+    const payload: StoredSession = { token, user };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage quota errors for session
+  }
+}
+
+function clearSession(): void {
+  currentSessionUser = null;
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function localRestoreSession(): StoredSession | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredSession>;
+    const token = typeof parsed.token === 'string' ? parsed.token.trim() : '';
+    const u = parsed.user;
+    if (
+      !token ||
+      !u ||
+      typeof u.id !== 'string' ||
+      !u.id.trim() ||
+      typeof u.name !== 'string' ||
+      !u.name.trim() ||
+      (u.role !== 'admin' && u.role !== 'manobrista')
+    ) {
+      clearSession();
+      return null;
+    }
+    const user: AuthUser = {
+      id: u.id.trim(),
+      name: u.name.trim(),
+      role: u.role,
+    };
+    currentSessionUser = user;
+    return { token, user };
+  } catch {
+    clearSession();
+    return null;
+  }
+}
 
 function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes)
@@ -379,9 +436,12 @@ function computeSummary(records: FuelRecord[]): RecordsSummary {
 
 function requireLocalAuth(): AuthUser {
   if (!currentSessionUser) {
-    throw new Error('Sessão expirada. Entre novamente.');
+    const restored = localRestoreSession();
+    if (!restored) {
+      throw new Error('Sessão expirada. Entre novamente.');
+    }
   }
-  return currentSessionUser;
+  return currentSessionUser!;
 }
 
 function requireLocalAdmin(): AuthUser {
@@ -396,7 +456,9 @@ function requireLocalAdmin(): AuthUser {
 
 export function localSetSessionToken(token: string | null): void {
   if (!token) {
-    currentSessionUser = null;
+    clearSession();
+  } else if (!currentSessionUser) {
+    localRestoreSession();
   }
 }
 
@@ -431,8 +493,9 @@ export async function localSetupInitialPasswords(payload: {
     name: payload.adminName.trim().slice(0, 60) || 'Administrador',
     role: 'admin',
   };
-  currentSessionUser = user;
-  return { token: `local-${generateId()}`, user };
+  const token = `local-${generateId()}`;
+  saveSession(token, user);
+  return { token, user };
 }
 
 export async function localLoginWithPassword(payload: {
@@ -460,8 +523,9 @@ export async function localLoginWithPassword(payload: {
       name: nameRaw,
       role: 'manobrista',
     };
-    currentSessionUser = user;
-    return { token: `local-${generateId()}`, user };
+    const token = `local-${generateId()}`;
+    saveSession(token, user);
+    return { token, user };
   }
 
   if (password.length < 4) {
@@ -484,8 +548,9 @@ export async function localLoginWithPassword(payload: {
     name: nameRaw || 'Administrador',
     role: 'admin',
   };
-  currentSessionUser = user;
-  return { token: `local-${generateId()}`, user };
+  const token = `local-${generateId()}`;
+  saveSession(token, user);
+  return { token, user };
 }
 
 export async function localChangeRolePassword(payload: {

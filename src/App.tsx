@@ -10,6 +10,7 @@ import {
   fetchAuthStatus,
   fetchPlates,
   fetchRecords,
+  restoreSession,
   setAuthToken,
 } from './lib/api.ts';
 import {
@@ -29,6 +30,8 @@ import type {
 } from './types.ts';
 
 type ActiveTab = 'registrar' | 'historico';
+
+const ACTIVE_TAB_KEY = 'postocontrole_active_tab_v1';
 
 const EMPTY_SUMMARY: RecordsSummary = {
   totalRecords: 0,
@@ -113,10 +116,6 @@ export default function App() {
     setAuthStatus(status);
   }, []);
 
-  useEffect(() => {
-    void loadAuthStatus();
-  }, [loadAuthStatus]);
-
   const loadWorkspaceData = useCallback(async () => {
     setLoadingData(true);
     setDataError('');
@@ -139,11 +138,51 @@ export default function App() {
     }
   }, []);
 
+  const initializedRef = useRef(false);
+  useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    void loadAuthStatus();
+
+    const restored = restoreSession();
+    if (restored) {
+      setUser(restored.user);
+      let nextTab: ActiveTab =
+        restored.user.role === 'admin' ? 'historico' : 'registrar';
+      try {
+        const savedTab = localStorage.getItem(ACTIVE_TAB_KEY);
+        if (savedTab === 'registrar' || savedTab === 'historico') {
+          nextTab = savedTab;
+        }
+      } catch {
+        // ignore storage errors
+      }
+      setActiveTab(nextTab);
+      void loadWorkspaceData();
+    }
+  }, [loadAuthStatus, loadWorkspaceData]);
+
+  useEffect(() => {
+    if (!user) return;
+    try {
+      localStorage.setItem(ACTIVE_TAB_KEY, activeTab);
+    } catch {
+      // ignore storage errors
+    }
+  }, [user, activeTab]);
+
   const handleAuthenticated = useCallback(
     (token: string, loggedUser: AuthUser) => {
       setAuthToken(token);
       setUser(loggedUser);
-      setActiveTab(loggedUser.role === 'admin' ? 'historico' : 'registrar');
+      const nextTab: ActiveTab =
+        loggedUser.role === 'admin' ? 'historico' : 'registrar';
+      setActiveTab(nextTab);
+      try {
+        localStorage.setItem(ACTIVE_TAB_KEY, nextTab);
+      } catch {
+        // ignore storage errors
+      }
       void loadWorkspaceData();
     },
     [loadWorkspaceData]
@@ -155,6 +194,11 @@ export default function App() {
     setReceiptState(null);
     setRecords([]);
     setSummary(EMPTY_SUMMARY);
+    try {
+      localStorage.removeItem(ACTIVE_TAB_KEY);
+    } catch {
+      // ignore storage errors
+    }
     void loadAuthStatus();
   }, [loadAuthStatus]);
 
