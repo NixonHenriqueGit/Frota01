@@ -1,0 +1,6 @@
+{
+  "name": "PostoControle — Abastecimento de Frota",
+  "description": "Sistema simples de registro de abastecimento com leitura automática de KM e litragem por foto, comparativo com o valor digitado, login para Adm e Manobrista e geração de print para WhatsApp.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

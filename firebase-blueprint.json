@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authenticated administrator profile stored for RBAC verification (no sensitive PII exposed publicly).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name shown in the admin database panel."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role granted to this verified admin user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin record was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "FleetPlate": {
+      "title": "FleetPlate",
+      "description": "Registered vehicle license plate belonging to the fleet.",
+      "type": "object",
+      "properties": {
+        "plate": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$",
+          "description": "Normalized Brazilian license plate (Mercosul or classic)."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the vehicle plate is active in the fleet."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator who synced this plate."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the plate was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the plate was last updated."
+        }
+      },
+      "required": ["plate", "active", "ownerId", "createdAt", "updatedAt"]
+    },
+    "FuelRecord": {
+      "title": "FuelRecord",
+      "description": "Refueling audit record metadata persisted in Firestore (photos stay in server storage).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique record ID matching the document ID."
+        },
+        "code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_\\-]+$",
+          "description": "Sequential refueling code (e.g., AB-0001)."
+        },
+        "plate": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$",
+          "description": "Normalized Brazilian license plate."
+        },
+        "driverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Driver name entered during refueling."
+        },
+        "operatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Operator name who recorded the refueling."
+        },
+        "operatorRole": {
+          "type": "string",
+          "enum": ["admin", "manobrista"],
+          "description": "Role of the operator who recorded the refueling."
+        },
+        "recordedAtIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "description": "Original ISO timestamp of the refueling record."
+        },
+        "startTime": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Optional start time in HH:mm format."
+        },
+        "endTime": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Optional end time in HH:mm format."
+        },
+        "kmTyped": {
+          "type": "number",
+          "description": "Odometer value typed manually."
+        },
+        "kmDetected": {
+          "type": "number",
+          "description": "Optional odometer value read from photo."
+        },
+        "kmStatus": {
+          "type": "string",
+          "enum": ["match", "mismatch", "unreadable", "pending"],
+          "description": "Comparison status for odometer reading."
+        },
+        "litersTyped": {
+          "type": "number",
+          "description": "Liters typed manually."
+        },
+        "litersDetected": {
+          "type": "number",
+          "description": "Optional liters value read from photo."
+        },
+        "litersStatus": {
+          "type": "string",
+          "enum": ["match", "mismatch", "unreadable", "pending"],
+          "description": "Comparison status for liters reading."
+        },
+        "kmBelowPrevious": {
+          "type": "boolean",
+          "description": "Flag indicating typed KM was lower than prior recorded KM."
+        },
+        "overallStatus": {
+          "type": "string",
+          "enum": ["conferido", "divergente", "revisao"],
+          "description": "Aggregate audit status of the refueling record."
+        },
+        "observation": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional operator observation."
+        },
+        "hasKmPhoto": {
+          "type": "boolean",
+          "description": "Whether an odometer photo exists in server storage."
+        },
+        "hasLitersPhoto": {
+          "type": "boolean",
+          "description": "Whether a pump liters photo exists in server storage."
+        },
+        "hasPlatePhoto": {
+          "type": "boolean",
+          "description": "Whether a vehicle license plate photo exists in server storage."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator who synced this record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the document was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "plate",
+        "driverName",
+        "operatorName",
+        "operatorRole",
+        "recordedAtIso",
+        "kmTyped",
+        "kmStatus",
+        "litersTyped",
+        "litersStatus",
+        "kmBelowPrevious",
+        "overallStatus",
+        "observation",
+        "hasKmPhoto",
+        "hasLitersPhoto",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted administrator profiles used for RBAC verification."
+    },
+    "/plates/{plateId}": {
+      "schema": { "$ref": "#/entities/FleetPlate" },
+      "description": "Active fleet vehicle plates synchronized to Firestore."
+    },
+    "/records/{recordId}": {
+      "schema": { "$ref": "#/entities/FuelRecord" },
+      "description": "Refueling records synchronized to Firestore (no binary photos/base64 stored)."
+    }
+  }
+}
