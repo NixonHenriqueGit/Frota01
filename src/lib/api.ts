@@ -6,6 +6,7 @@ import type {
   RecordsSummary,
   UserRole,
 } from '../types.ts';
+import { analyzePhotoInBrowser } from './clientOcr.ts';
 import {
   localAddPlate,
   localAnalyzePhoto,
@@ -76,11 +77,16 @@ export function deletePlate(plate: string): Promise<{ ok: boolean; plates: strin
   return localDeletePlate(plate);
 }
 
-export function analyzePhoto(
-  _imageDataUrl: string,
-  _kind: 'odometer' | 'liters'
+export async function analyzePhoto(
+  imageDataUrl: string,
+  kind: 'odometer' | 'liters'
 ): Promise<{ reading: OcrReading }> {
-  return localAnalyzePhoto();
+  try {
+    const reading = await analyzePhotoInBrowser(imageDataUrl, kind);
+    return { reading };
+  } catch {
+    return localAnalyzePhoto();
+  }
 }
 
 export function fetchRecords(): Promise<{

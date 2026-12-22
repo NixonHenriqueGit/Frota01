@@ -196,14 +196,16 @@ export function PhotoCaptureCard({
               ? reading.confidence === 'low'
                 ? 'border-amber-200 bg-amber-50 text-amber-900'
                 : 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-amber-200 bg-amber-50 text-amber-900'
+              : 'border-slate-200 bg-slate-50 text-slate-700'
           }`}
         >
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-medium">
-              {formattedDetected ? 'Identificado na foto' : 'Leitura não conclusiva'}
+              {formattedDetected ? 'Identificado na foto' : 'Conferência visual'}
             </span>
-            <span className="opacity-80">{confidenceLabel}</span>
+            {formattedDetected ? (
+              <span className="opacity-80">{confidenceLabel}</span>
+            ) : null}
           </div>
           {formattedDetected ? (
             <div className="mt-1 font-mono text-base font-bold tabular-nums">
